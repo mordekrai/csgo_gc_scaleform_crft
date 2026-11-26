@@ -15,7 +15,7 @@ jobs:
 
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-15, windows-latest]
+        os: [windows-latest]
         build_type: [Release]
 
     steps:
@@ -131,38 +131,4 @@ jobs:
       with:
         name: artifact-${{ matrix.os }}
         path: ${{ github.workspace }}/csgo_gc-${{ matrix.os }}.zip
-
-  publish:
-    if: github.event_name != 'pull_request'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-
-      - name: Create continuous release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
-        run: |
-          TAG=continuous
-          files=( $(find artifacts -type f -name "*.zip") )
-
-          # schizo check
-          if [ ${#files[@]} -gt 0 ]; then
-            gh release delete "$TAG" --cleanup-tag --repo "$REPO" --yes || true
-
-            # kludge to avoid the release being created as a draft...
-            sleep 10s
-
-            gh release create "$TAG" --repo "$REPO" \
-              --title "Continuous Build" \
-              --notes "$SHA" \
-              --target "$SHA"
-
-            gh release upload "$TAG" --repo "$REPO" "${files[@]}" --clobber
-          fi
+        
